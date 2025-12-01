@@ -1,0 +1,499 @@
+<!--
+EduAI-History - Single-file web application (HTML + CSS + JS)
+Design: A (modern, Erasmus+ colors)
+Logo: Included as inline SVG
+
+How to use:
+1. Create a folder EduAI-History on your laptop.
+2. Save this file as `index.html` inside that folder.
+3. Create a subfolder `img` and add recommended images there (see list below).
+4. Open `index.html` in your browser (Chrome/Edge/Firefox). No server required.
+
+Optional AI integration (recommended):
+- This project supports integration with the OpenAI ChatGPT API from client-side for simplicity. If you have an API key, open the browser console and set `window.OPENAI_API_KEY = 'sk-...';` before using Chat. Or edit the `AI_API_KEY` variable in the code (NOT recommended to hardcode in production).
+- If you do not have an API key, the app will fall back to a simple local responder for demos.
+
+Files included in this single-page app:
+- index.html (this file) contains all UI, styles and scripts.
+- /img/ (create this folder) -- place images listed below.
+
+Recommended images to put into /img (placeholders if you don't have them):
+- dacia_map.jpg (map of Dacia)
+- romania_medieval_map.jpg (map of Romanian principalities)
+- unirea_1859.jpg (image representing the Union of 1859)
+- alba_iulia_1918.jpg (image for Great Union 1918)
+- stefan_cel_mare.jpg
+- mircea_cel_batran.jpg
+
+If you don't have images, use any placeholder images and rename accordingly.
+
+--------------------------------------------------------------------------------
+-- START OF CODE
+--------------------------------------------------------------------------------
+-->
+
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EduAI History — Istoria României</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    /* style.css embedded */
+    :root{
+      --primary:#0b63c6; /* Erasmus-like blue */
+      --accent:#ffd166; /* warm accent */
+      --muted:#6c757d;
+    }
+    body{font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; background:#f7fbff}
+    .app-header{background:linear-gradient(90deg, rgba(11,99,198,0.95), rgba(8,90,170,0.95)); color:white}
+    .logo{display:flex;align-items:center;gap:.75rem}
+    .logo svg{height:44px}
+    .nav-card{border-radius:12px}
+    .card-lesson{border-radius:12px;box-shadow:0 6px 18px rgba(11,99,198,0.06)}
+    .badge-theme{background:var(--accent); color:#1a1a1a}
+    .timeline{display:flex;gap:1rem;overflow-x:auto;padding:1rem}
+    .timeline .item{min-width:220px;background:white;padding:1rem;border-radius:10px;box-shadow:0 4px 12px rgba(0,0,0,0.05)}
+    footer{padding:1rem 0;text-align:center;color:var(--muted)}
+    /* Chat bubble */
+    .chat-window{height:360px; overflow:auto; background:#fff; padding:12px; border-radius:10px; border:1px solid #e9eef8}
+    .bubble{padding:10px 12px;border-radius:12px;display:inline-block;margin:6px 0;max-width:82%}
+    .bubble.user{background:var(--primary);color:#fff;margin-left:auto}
+    .bubble.ai{background:#eef6ff;color:#052a4a}
+    /* Responsive tweaks */
+    @media (max-width:767px){ .timeline .item{min-width:200px} }
+  </style>
+</head>
+<body>
+
+  <header class="app-header py-3">
+    <div class="container d-flex align-items-center justify-content-between">
+      <div class="logo">
+        <!-- Inline Logo SVG EduAI History -->
+        <svg viewBox="0 0 120 40" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="EduAI History logo">
+          <rect rx="6" width="44" height="34" fill="#ffd166" x="0" y="3"></rect>
+          <path d="M6 25 L20 10 L34 25" stroke="#0b63c6" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <text x="52" y="24" fill="#fff" font-size="12" font-weight="700" font-family="Inter, Arial">EduAI</text>
+          <text x="52" y="34" fill="#e3eefc" font-size="9" font-weight="600" font-family="Inter, Arial">History — Istoria României</text>
+        </svg>
+        <div class="ms-2">
+          <div style="font-weight:700; color:white; font-size:1.05rem">EduAI History</div>
+          <div style="font-size:0.8rem; color:rgba(255,255,255,0.85)">Dacia • Țările Române • Unirea</div>
+        </div>
+      </div>
+      <div>
+        <button class="btn btn-light btn-sm me-2" onclick="showPage('index')">Acasă</button>
+        <button class="btn btn-outline-light btn-sm me-2" onclick="showPage('lectii')">Lecții</button>
+        <button class="btn btn-outline-light btn-sm me-2" onclick="showPage('exercitii')">Exerciții</button>
+        <button class="btn btn-outline-light btn-sm me-2" onclick="showPage('teste')">Teste</button>
+        <button class="btn btn-outline-light btn-sm" onclick="showPage('chat')">Chat IA</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container my-4">
+
+    <!-- INDEX PAGE -->
+    <section id="page-index">
+      <div class="row g-3">
+        <div class="col-md-8">
+          <div class="card p-3 card-lesson">
+            <h4>EduAI History — Istoria României</h4>
+            <p class="mb-1">Aplicație educațională pentru învățare personalizată. Acoperim modulele: <strong>Dacia</strong>, <strong>Țările Române</strong> și <strong>Drumul spre Unire</strong>. Folosește Chat IA pentru explicații personalizate și generează exerciții dinamic.</p>
+            <div class="d-flex gap-2 mt-3">
+              <button class="btn btn-primary" onclick="showPage('lectii')">Începe lecțiile</button>
+              <button class="btn btn-outline-primary" onclick="showPage('exercitii')">Exerciții practice</button>
+              <button class="btn btn-outline-secondary" onclick="showPage('progres')">Progresul meu</button>
+            </div>
+          </div>
+
+          <div class="mt-3 card p-3">
+            <h5>Timeline important</h5>
+            <div class="timeline mt-2" id="timeline">
+              <!-- timeline items inserted by JS -->
+            </div>
+          </div>
+
+          <div class="mt-3 card p-3">
+            <h5>Hărți recomandate</h5>
+            <div class="row">
+              <div class="col-md-6 mb-2"><img src="dacia_map.jpg" alt="Harta Daciei" class="img-fluid rounded shadow-sm"></div>
+              <div class="col-md-6 mb-2"><img src="romania_medieval_map.jpg" alt="Harta Țărilor Române" class="img-fluid rounded shadow-sm"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-md-4">
+          <div class="card p-3 nav-card">
+            <h6>Scurt ghid</h6>
+            <ol>
+              <li>Parcurge lecțiile pe capitole.</li>
+              <li>Răspunde exercițiile generate.</li>
+              <li>Folosește Chat IA pentru explicații suplimentare.</li>
+              <li>Verifică progresul și corectează-ți greșelile.</li>
+            </ol>
+            <hr>
+            <h6>Setări rapide</h6>
+            <div class="form-check form-switch">
+              <input class="form-check-input" type="checkbox" id="useAI" checked onchange="toggleAI()">
+              <label class="form-check-label" for="useAI">Activează Chat IA (API)</label>
+            </div>
+            <small class="text-muted">Dacă nu ai API key, aplicația folosește un răspuns demo.</small>
+          </div>
+
+          <div class="card p-3 mt-3">
+            <h6>Test rapid</h6>
+            <p class="mb-1">Un quiz scurt pentru a-ți testa cunoștințele.</p>
+            <button class="btn btn-primary w-100" onclick="startQuickQuiz()">Începe quiz</button>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- LECTII PAGE -->
+    <section id="page-lectii" style="display:none">
+      <div class="card p-3">
+        <div class="d-flex justify-content-between align-items-center">
+          <h4>Lecții — Istoria României</h4>
+          <div>
+            <button class="btn btn-outline-secondary btn-sm me-2" onclick="showPage('index')">Înapoi</button>
+            <button class="btn btn-primary btn-sm" onclick="downloadNotes()">Descarcă notițe</button>
+          </div>
+        </div>
+        <hr>
+        <div class="accordion" id="lessonsAccordion">
+          <!-- Lesson 1 -->
+          <div class="accordion-item">
+            <h2 class="accordion-header" id="headingOne">
+              <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#collapseOne">Dacia și civilizația dacică</button>
+            </h2>
+            <div id="collapseOne" class="accordion-collapse collapse show" data-bs-parent="#lessonsAccordion">
+              <div class="accordion-body">
+                <h5>Context istoric</h5>
+                <p>Dacia era un areal locuit de poporul dac, organizat în triburi, cu o economie mixtă și o elită războinică. Vom studia așezările, cultura, religia și conflictele importante.</p>
+                <h6>Subiecte cheie</h6>
+                <ul>
+                  <li>Regiuni și lideri (Decebal)</li>
+                  <li>Societate și economie</li>
+                  <li>Războaiele cu Imperiul Roman</li>
+                </ul>
+                <p><strong>Exemplu:</strong> Începe prin a întreba Chat IA: "Explică în 5 propoziții de ce Dacia a fost importantă pentru Roma".</p>
+              </div>
+            </div>
+          </div>
+          <!-- Lesson 2 -->
+          <div class="accordion-item">
+            <h2 class="accordion-header" id="headingTwo">
+              <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseTwo">Țările Române în Evul Mediu</button>
+            </h2>
+            <div id="collapseTwo" class="accordion-collapse collapse" data-bs-parent="#lessonsAccordion">
+              <div class="accordion-body">
+                <h5>Țara Românească & Moldova</h5>
+                <p>Vom acoperi principalele personalități: Basarab I, Mircea cel Bătrân, Ștefan cel Mare, Iancu de Hunedoara - fapte, bătălii, politici interne și relații externe.</p>
+              </div>
+            </div>
+          </div>
+          <!-- Lesson 3 -->
+          <div class="accordion-item">
+            <h2 class="accordion-header" id="headingThree">
+              <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseThree">Drumul spre Unire</button>
+            </h2>
+            <div id="collapseThree" class="accordion-collapse collapse" data-bs-parent="#lessonsAccordion">
+              <div class="accordion-body">
+                <h5>Unirea Principatelor și Marea Unire</h5>
+                <p>Evenimente importante: Revoluția de la 1848, Unirea din 1859, Războiul de independență 1877 și Marea Unire din 1918.</p>
+                <p>Activitate: compară două discursuri istorice (ex: Alexandru Ioan Cuza vs. proclamarea de la Alba Iulia) folosind Chat IA pentru sumarizare.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- EXERCIȚII PAGE -->
+    <section id="page-exercitii" style="display:none">
+      <div class="card p-3">
+        <div class="d-flex justify-content-between align-items-center">
+          <h4>Exerciții practice</h4>
+          <div>
+            <button class="btn btn-outline-secondary btn-sm me-2" onclick="showPage('index')">Înapoi</button>
+            <button class="btn btn-outline-primary btn-sm" onclick="generateExercise()">Generează exercițiu</button>
+          </div>
+        </div>
+        <hr>
+        <div id="exerciseArea">
+          <p class="text-muted">Apasă "Generează exercițiu" pentru a primi un exercițiu adaptiv.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- TESTE PAGE -->
+    <section id="page-teste" style="display:none">
+      <div class="card p-3">
+        <div class="d-flex justify-content-between align-items-center">
+          <h4>Teste</h4>
+          <div>
+            <button class="btn btn-outline-secondary btn-sm me-2" onclick="showPage('index')">Înapoi</button>
+            <button class="btn btn-primary btn-sm" onclick="startFullTest()">Începe test complet</button>
+          </div>
+        </div>
+        <hr>
+        <div id="testArea">
+          <p class="text-muted">Testul complet conține 8 întrebări (grilă). Vei primi feedback instant.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHAT PAGE -->
+    <section id="page-chat" style="display:none">
+      <div class="card p-3">
+        <div class="d-flex justify-content-between align-items-center">
+          <h4>Chat IA — Asistent Istoric</h4>
+          <button class="btn btn-outline-secondary btn-sm" onclick="showPage('index')">Înapoi</button>
+        </div>
+        <hr>
+        <div class="row">
+          <div class="col-md-8">
+            <div class="chat-window" id="chatWindow"></div>
+            <div class="input-group mt-2">
+              <input id="chatInput" type="text" class="form-control" placeholder="Scrie o întrebare (ex: 'Explică Unirea din 1859 în 3 propoziții')">
+              <button class="btn btn-primary" onclick="sendChat()">Trimite</button>
+            </div>
+            <small class="text-muted">Sugestie: folosește comanda: <code>Explain like I'm 12: ...</code> pentru explicații simple.</small>
+          </div>
+          <div class="col-md-4">
+            <h6>Comenzi rapide</h6>
+            <button class="btn btn-outline-primary w-100 mb-2" onclick="quickPrompt('Ce a fost Unirea Principatelor?')">Ce a fost Unirea?</button>
+            <button class="btn btn-outline-primary w-100 mb-2" onclick="quickPrompt('Care au fost cauzele Revoluției de la 1848 în Principate?')">Cauzele revoluției 1848</button>
+            <button class="btn btn-outline-primary w-100 mb-2" onclick="quickPrompt('Explică rolul lui Alexandru Ioan Cuza.')">Rolul lui Cuza</button>
+            <hr>
+            <h6>Notițe scurte</h6>
+            <div id="chatNotes" class="small text-muted">Nicio notiță</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PROGRES PAGE -->
+    <section id="page-progres" style="display:none">
+      <div class="card p-3">
+        <div class="d-flex justify-content-between align-items-center">
+          <h4>Progresul meu</h4>
+          <button class="btn btn-outline-secondary btn-sm" onclick="showPage('index')">Înapoi</button>
+        </div>
+        <hr>
+        <canvas id="progressChart" height="120"></canvas>
+        <div class="mt-3">
+          <p>Rezultate recente: <span id="recentResults">N/A</span></p>
+          <button class="btn btn-outline-danger btn-sm" onclick="clearProgress()">Resetează progres</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <div class="container">
+      <small>EduAI History • Proiect Erasmus+ • Demo pentru prezentare</small>
+    </div>
+  </footer>
+
+<script>
+// script.js embedded
+// Basic SPA navigation
+function showPage(page){
+  const pages=['index','lectii','exercitii','teste','chat','progres'];
+  pages.forEach(p=>document.getElementById('page-'+p).style.display=(p===page?'':'none'));
+  if(page==='progres') renderProgressChart();
+}
+
+// Timeline data
+const timelineData = [
+  {year:'~82-106', title:'Dacia', text:'Războaiele daco-romane și cucerirea Daciei'},
+  {year:'1330-1500', title:'Formarea Țărilor Române', text:'Bazele Țării Românești și Moldova'},
+  {year:'1859', title:'Unirea Principatelor', text:'Alexandru Ioan Cuza domnește peste Moldova și Țara Românească'},
+  {year:'1877', title:'Independența', text:'Proclamarea independenței față de Imperiul Otoman'},
+  {year:'1918', title:'Marea Unire', text:'Unirea tuturor provinciilor românești la Alba Iulia'}
+];
+
+function renderTimeline(){
+  const t = document.getElementById('timeline'); t.innerHTML='';
+  timelineData.forEach(it=>{
+    const div = document.createElement('div'); div.className='item';
+    div.innerHTML = `<h6>${it.year}</h6><strong>${it.title}</strong><p class="small">${it.text}</p>`;
+    t.appendChild(div);
+  });
+}
+renderTimeline();
+
+// Quick quiz
+const quizQuestions = [
+  {q:'În ce an a avut loc Unirea Principatelor?', opts:['1848','1859','1877','1918'], a:1},
+  {q:'Cine a fost primul domn al Țării Românești cunoscut?', opts:['Mircea cel Bătrân','Basarab I','Ștefan cel Mare','Alexandru Ioan Cuza'], a:1},
+  {q:'Ce eveniment marchează 1918?', opts:['Independența','Marea Unire','Bătălia de la Rovine','Unirea Principatelor'], a:1}
+];
+function startQuickQuiz(){
+  const area = document.getElementById('testArea');
+  let html = '<h5>Quiz rapid</h5>';
+  quizQuestions.forEach((qq,i)=>{
+    html += `<div class="mb-2"><strong>${qq.q}</strong>`;
+    qq.opts.forEach((opt,j)=> html += `<div><input type=radio name="q${i}" id="q${i}o${j}" value="${j}"> <label for="q${i}o${j}">${opt}</label></div>`);
+    html += '</div>';
+  });
+  html += '<button class="btn btn-primary" onclick="submitQuickQuiz()">Trimite</button>';
+  area.innerHTML = html;
+  showPage('teste');
+}
+function submitQuickQuiz(){
+  let score=0; quizQuestions.forEach((q,i)=>{
+    const val = document.querySelector(`input[name=q${i}]:checked`);
+    if(val && parseInt(val.value)===q.a) score++;
+  });
+  alert('Ai obtinut '+score+' din '+quizQuestions.length);
+  saveResult(score, quizQuestions.length);
+}
+
+// Progress tracking (localStorage)
+function saveResult(score, total){
+  const results = JSON.parse(localStorage.getItem('eduai_results')||'[]');
+  results.push({score, total, date:new Date().toISOString()});
+  localStorage.setItem('eduai_results', JSON.stringify(results));
+}
+function clearProgress(){ localStorage.removeItem('eduai_results'); alert('Progres sters'); renderProgressChart(); }
+
+function renderProgressChart(){
+  const ctx = document.getElementById('progressChart');
+  const results = JSON.parse(localStorage.getItem('eduai_results')||'[]');
+  const labels = results.map(r=> new Date(r.date).toLocaleString());
+  const data = results.map(r=> Math.round(100*r.score/r.total));
+  document.getElementById('recentResults').innerText = results.length? data.slice(-3).join('% , ')+'%':'N/A';
+  if(window._progressChart) window._progressChart.destroy();
+  window._progressChart = new Chart(ctx,{type:'line',data:{labels, datasets:[{label:'Scor %', data, tension:0.4, fill:true}]}, options:{responsive:true, scales:{y:{min:0,max:100}}}});
+}
+
+// Exercises generator (uses AI if available)
+function generateExercise(){
+  const area = document.getElementById('exerciseArea');
+  area.innerHTML = '<p class="text-muted">Se generează exercițiul...</p>';
+  const prompt = `Generează un exercițiu de istorie pentru liceu despre Unirea Principatelor din 1859: 1 întrebare grilă cu 4 variante, 1 întrebare deschisă, și un scurt răspuns pentru fiecare.`;
+  aiRequest(prompt).then(resp=>{
+    // expect resp to be plain text with parts; we'll display raw for simplicity
+    area.innerHTML = `<pre style="white-space:pre-wrap">${escapeHtml(resp)}</pre>`;
+  }).catch(err=>{ area.innerHTML = '<div class="text-danger">Eroare la generare: '+err+'</div>'; });
+}
+
+// Full test (8 questions) - simple static fallback
+const fullTest = [
+  {q:'În ce an a avut loc Unirea Principatelor?', opts:['1848','1859','1877','1918'], a:1},
+  {q:'Cine a fost conducătorul principal al unirii de la 1859?', opts:['Alexandru Ioan Cuza','Carol I','Vasile Lupu','Mihai Viteazul'], a:0},
+  {q:'Unde a fost proclamata Marea Unire?', opts:['București','Iași','Alba Iulia','Cluj'], a:2},
+  {q:'Ce eveniment a dus la independența din 1877?', opts:['Războiul ruso-turc','Revoluția de la 1848','Primul Război Mondial','Al Doilea Război Mondial'], a:0},
+  {q:'Care domnitor este asociat cu victoria de la Vaslui?', opts:['Mircea cel Bătrân','Alexandru Ioan Cuza','Ștefan cel Mare','Decebal'], a:2},
+  {q:'Cine a domnit în perioada Unirii Principatelor?', opts:['Cuza și Kogălniceanu','Cuza și Carol','Cuza și Ferdinand','Cuza și Bălcescu'], a:1},
+  {q:'Ce teritoriu istoric nu făcea parte din Regatul României 1918?', opts:['Basarabia','Bucovina','Transilvania','Dobrogea'], a:3},
+  {q:'Cine a condus domnia Moldovei în timpul victoriei de la Vaslui?', opts:['Ștefan cel Mare','Mircea cel Bătrân','Petru Rareș','Alexandru Ioan Cuza'], a:0}
+];
+function startFullTest(){
+  const area = document.getElementById('testArea');
+  let html = '<form id="fullTestForm">';
+  fullTest.forEach((t,i)=>{
+    html += `<div class="mb-3"><strong>${i+1}. ${t.q}</strong>`;
+    t.opts.forEach((opt,j)=> html += `<div><input type=radio name="t${i}" value="${j}"> ${opt}</div>`);
+    html += '</div>';
+  });
+  html += '<button type="button" class="btn btn-primary" onclick="submitFullTest()">Trimite testul</button></form>';
+  area.innerHTML = html; showPage('teste');
+}
+function submitFullTest(){
+  const form = document.getElementById('fullTestForm');
+  let score=0; fullTest.forEach((t,i)=>{ const v = form[`t${i}`].value; if(parseInt(v)===t.a) score++; });
+  alert('Ai obtinut '+score+' din '+fullTest.length);
+  saveResult(score, fullTest.length);
+}
+
+// Simple helper: escape HTML
+function escapeHtml(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
+
+// Download notes (generate a TXT)
+function downloadNotes(){
+  const notes = `EduAI History - Notițe\n\n1) Dacia: ...\n2) Țările Române: ...\n3) Unirea: ...`;
+  const blob = new Blob([notes], {type:'text/plain'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download='EduAI_Notes.txt'; a.click(); URL.revokeObjectURL(url);
+}
+
+// Toggle AI
+let AI_ENABLED = true;
+function toggleAI(){ AI_ENABLED = document.getElementById('useAI').checked; }
+
+// AI integration helper - client-side fetch to OpenAI Chat completions (simple)
+const AI_API_KEY = '';
+async function aiRequest(prompt){
+  if(!AI_ENABLED) return Promise.resolve('AI dezactivată - funcționalitate demo.');
+  // determine API key
+  const key = window.OPENAI_API_KEY || AI_API_KEY;
+  if(!key) return fallbackAI(prompt);
+  // call OpenAI Chat completions (gpt-3.5 or gpt-4) - simple post
+  const endpoint = 'https://api.openai.com/v1/chat/completions';
+  const body = {
+    model: 'gpt-3.5-turbo',
+    messages:[{role:'system',content:'Ești un asistent istoric concis și clar.'},{role:'user',content:prompt}],
+    temperature:0.7, max_tokens:400
+  };
+  const res = await fetch(endpoint, {
+    method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+key}, body:JSON.stringify(body)
+  });
+  if(!res.ok) throw new Error('AI API error: '+res.status);
+  const data = await res.json();
+  return data.choices?.[0]?.message?.content || JSON.stringify(data);
+}
+
+// Fallback local AI (very simple rule-based)
+function fallbackAI(prompt){
+  return new Promise(resolve=>{
+    // few simple heuristics for common prompts
+    const p = prompt.toLowerCase();
+    if(p.includes('unire') && p.includes('1859')) return resolve('Unirea Principatelor (1859) a fost actul politic prin care Alexandru Ioan Cuza a fost ales domn atât în Moldova cât și în Țara Românească, pregătind baza pentru un stat românesc modern.');
+    if(p.includes('ce a fost unirea')) return resolve('Unirea Principatelor este evenimentul din 1859 când Moldova și Țara Românească au avut același domn, marcând pași spre statul național român.');
+    if(p.includes('cauzele revoluției') && p.includes('1848')) return resolve('Cauzele includ influența ideilor liberale și naționaliste, nemulțumiri economice și dorința de reformă politică.');
+    // default
+    setTimeout(()=> resolve('Răspuns demo: îmi pare rău, nu am API. Activează AI cu cheia ta sau vezi materialele din lecții.'),700);
+  });
+}
+
+// Chat UI
+function appendChat(role, text){
+  const w = document.getElementById('chatWindow');
+  const b = document.createElement('div'); b.className='bubble '+(role==='user'?'user':'ai'); b.innerText=text; w.appendChild(b); w.scrollTop = w.scrollHeight;
+}
+async function sendChat(){
+  const input = document.getElementById('chatInput'); const txt = input.value.trim(); if(!txt) return;
+  appendChat('user', txt); input.value='';
+  appendChat('ai','...');
+  try{
+    const resp = await aiRequest(txt);
+    // remove last ai bubble (placeholder '...')
+    const bubbles = document.querySelectorAll('#chatWindow .bubble.ai');
+    bubbles[bubbles.length-1].innerText = resp;
+    // save small note
+    document.getElementById('chatNotes').innerText = resp.slice(0,120)+'...';
+  }catch(err){
+    const bubbles = document.querySelectorAll('#chatWindow .bubble.ai');
+    bubbles[bubbles.length-1].innerText = 'Eroare IA: '+err.message;
+  }
+}
+function quickPrompt(q){ document.getElementById('chatInput').value=q; sendChat(); }
+
+// Utility: check pages exist
+['index','lectii','exercitii','teste','chat','progres'].forEach(p=>{ if(!document.getElementById('page-'+p)) console.warn('Missing page',p); });
+
+// On load: show index
+showPage('index');
+
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
